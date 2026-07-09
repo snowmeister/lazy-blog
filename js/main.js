@@ -1,8 +1,9 @@
 document.addEventListener('DOMContentLoaded', () => {
     // --- DOM Elements ---
     const postListUl = document.getElementById('posts-list-ul');
-    const postContent = document.getElementById('post-content');
+    const postContent = document.getElementById('post-content'); // The article area on the root page.
     const tagFilterContainer = document.getElementById('tag-filter');
+    const tagFilterWrapper = document.getElementById('tag-filter-container');
     const paginationContainer = document.getElementById('pagination-container');
     const menuToggle = document.getElementById('menu-toggle');
     const menuClose = document.getElementById('menu-close');
@@ -12,14 +13,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const openMenu = () => {
         postsListNav.classList.add('is-visible');
         postsListNav.setAttribute('aria-hidden', 'false');
-        menuClose.focus(); // Move focus to the close button
+        menuClose.focus();
         document.addEventListener('keydown', trapFocus);
     };
 
     const closeMenu = () => {
         postsListNav.classList.remove('is-visible');
         postsListNav.setAttribute('aria-hidden', 'true');
-        menuToggle.focus(); // Return focus to the menu toggle button
+        menuToggle.focus();
         document.removeEventListener('keydown', trapFocus);
     };
 
@@ -34,19 +35,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Focus Trap Logic ---
     const trapFocus = (e) => {
         if (e.key !== 'Tab') return;
-
         const focusableElements = postsListNav.querySelectorAll(
             'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
         );
         const firstElement = focusableElements[0];
         const lastElement = focusableElements[focusableElements.length - 1];
-
-        if (e.shiftKey) { // Shift + Tab
+        if (e.shiftKey) {
             if (document.activeElement === firstElement) {
                 lastElement.focus();
                 e.preventDefault();
             }
-        } else { // Tab
+        } else {
             if (document.activeElement === lastElement) {
                 firstElement.focus();
                 e.preventDefault();
@@ -54,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // Close menu when a post link is clicked
+    // Close menu when a post link is clicked (useful on mobile).
     if (postListUl && postsListNav) {
         postListUl.addEventListener('click', (e) => {
             if (e.target.closest('a')) {
@@ -69,60 +68,115 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentPage = 1;
     const postsPerPage = 5;
 
-    /**
-     * Formats an ISO date string into "DD MMM YYYY" format.
-     * @param {string} dateString - The ISO date string to format.
-     * @returns {string} The formatted date string.
-     */
-    const formatDate = (dateString) => {
-        const date = new Date(dateString);
-        const day = String(date.getDate()).padStart(2, '0');
-        const month = date.toLocaleString('en-US', { month: 'short' });
-        const year = date.getFullYear();
-        return `${day} ${month} ${year}`;
-    };
+    // --- Functions ---
 
-    /**
-     * Fetches a post's markdown content and renders it as HTML.
-     * @param {string} postFile - The filename of the post to load.
-     * @param {string} postDate - The date of the post.
-     */
-    const loadPost = async (postFile, postDate) => {
-        try {
-            const response = await fetch(`posts/${postFile}`);
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-            const rawContent = await response.text();
-            const markdown = rawContent.replace(/^---[\s\S]*?---/, '').trim();
-            const post = allPosts.find(p => p.file === postFile);
-
-            const titleHtml = post ? `<h1>${post.title}</h1>` : '';
-            const tagsHtml = post && post.tags.length > 0
-                ? `<div class="tags-container">${post.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}</div>`
-                : '';
-            const dateHtml = postDate ? `<p class="post-meta">${formatDate(postDate)}</p>` : '';
-
-            postContent.innerHTML = `<div class="post-header">${dateHtml}${titleHtml}</div>` + tagsHtml + marked.parse(markdown);
-
-            document.querySelectorAll('nav#posts-list li a').forEach(a => a.classList.remove('active'));
-            const activeLink = document.querySelector(`a[href="#${postFile}"]`);
-            if (activeLink) activeLink.classList.add('active');
-
-        } catch (error) {
-            console.error('Error loading post:', error);
-            postContent.innerHTML = `<p>Error loading post. Please check the console for details.</p>`;
+    // The post list links need a path that's correct from both the root
+    // (./<slug>/) and from a per-post page (../<slug>/). Detect from the URL.
+    const getPostsBasePath = () => {
+        const path = window.location.pathname;
+        if (path === '/' || path.endsWith('/index.html') || path === '') {
+            return './';
         }
+        return '../';
     };
 
-    /**
-     * Renders the pagination controls (Previous/Next buttons).
-     */
-    const renderPaginationControls = () => {
-        paginationContainer.innerHTML = '';
-        const totalPages = Math.ceil(filteredPosts.length / postsPerPage);
+    const getCurrentSlug = () => {
+        const path = window.location.pathname;
+        const match = path.match(/\/([^/]+)\/?$/);
+        if (!match) return null;
+        const slug = match[1];
+        if (slug === '' || slug === 'index.html') return null;
+        return slug;
+    };
 
-        if (totalPages <= 1) return;
+    const displayPosts = (posts) => {
+        const base = getPostsBasePath();
+        const currentSlug = getCurrentSlug();
+        const isRoot = currentSlug === null;
+        // On the root page, the "active" item is the first (newest) post in
+        // the sorted list, since no specific post is loaded.
+        const activeSlug = currentSlug || (isRoot && posts.length > 0 ? posts[0].slug : null);
+        const postLinks = posts.map(post => {
+            const isActive = activeSlug && post.slug === activeSlug;
+            const cls = isActive ? 'active' : '';
+            return `<li><a href="${base}${escapeHtml(post.slug)}/" class="${cls}">${escapeHtml(post.title)}</a></li>`;
+        }).join('');
+        postListUl.innerHTML = postLinks;
+    };
+
+    const formatDate = (iso) => {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (isNaN(d)) return '';
+        return d.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
+    };
+
+    // Escape a string for safe interpolation into HTML. lazy-blog trusts
+    // the author of posts.json (it's a build artefact, not user input),
+    // so this is defence-in-depth: a stray `<` or `&` in a post title
+    // or tag should not break the rendered output.
+    const escapeHtml = (s) => String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    // Inline "Read more" link, used at the end of the excerpt paragraph
+    // on the root page (hero and cards).
+    const renderReadMore = (base, slug) =>
+        `<a href="${base}${escapeHtml(slug)}/" class="read-more">Read more &rarr;</a>`;
+
+    const renderLatestPost = (post, olderPosts = []) => {
+        if (!postContent) return;
+        const base = getPostsBasePath();
+        const dateStr = formatDate(post.date);
+        const tagsHtml = (post.tags || []).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('');
+        const descText = post.description || '';
+        let olderHtml = '';
+        if (olderPosts.length > 0) {
+            const cards = olderPosts.map(p => {
+                const d = formatDate(p.date);
+                const t = (p.tags || []).slice(0, 3).map(x => `<span class="tag">${escapeHtml(x)}</span>`).join('');
+                const cardDesc = p.description || '';
+                return `
+                    <article class="post-card">
+                        <p class="post-meta">${d}</p>
+                        <h3><a href="${base}${escapeHtml(p.slug)}/">${escapeHtml(p.title)}</a></h3>
+                        ${t ? `<div class="tags-container">${t}</div>` : ''}
+                        <p class="post-excerpt">${escapeHtml(cardDesc)} ${renderReadMore(base, p.slug)}</p>
+                    </article>
+                `;
+            }).join('');
+            olderHtml = `
+                <section class="older-posts">
+                    <div class="post-card-grid">${cards}</div>
+                </section>
+            `;
+        }
+        postContent.innerHTML = `
+            <div class="post-header">
+                <p class="post-meta">${dateStr}</p>
+                <h1>${escapeHtml(post.title)}</h1>
+            </div>
+            ${tagsHtml ? `<div class="tags-container">${tagsHtml}</div>` : ''}
+            <p class="post-excerpt">${escapeHtml(descText)} ${renderReadMore(base, post.slug)}</p>
+            ${olderHtml}
+        `;
+    };
+
+    const renderPaginationControls = () => {
+        if (!paginationContainer) return;
+        const totalPages = Math.ceil(filteredPosts.length / postsPerPage);
+        // Hide the container entirely when there's only one page. A reader
+        // with JavaScript disabled still sees the empty <div> in the HTML,
+        // but it's invisible and has no styling that would reserve space.
+        if (totalPages <= 1) {
+            paginationContainer.innerHTML = '';
+            return;
+        }
+
+        paginationContainer.innerHTML = '';
 
         const createButton = (text, onClick, disabled) => {
             const button = document.createElement('button');
@@ -132,16 +186,9 @@ document.addEventListener('DOMContentLoaded', () => {
             return button;
         };
 
-        const prevButton = createButton('Previous', () => {
-            currentPage--;
-            renderPostsForPage();
-        }, currentPage === 1);
+        const prevButton = createButton('Previous', () => { currentPage--; renderPostsForPage(); }, currentPage === 1);
+        const nextButton = createButton('Next', () => { currentPage++; renderPostsForPage(); }, currentPage === totalPages);
 
-        const nextButton = createButton('Next', () => {
-            currentPage++;
-            renderPostsForPage();
-        }, currentPage === totalPages);
-        
         const pageInfo = document.createElement('span');
         pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
         pageInfo.className = 'page-info';
@@ -151,43 +198,19 @@ document.addEventListener('DOMContentLoaded', () => {
         paginationContainer.appendChild(nextButton);
     };
 
-    /**
-     * Renders the list of posts for the current page.
-     */
     const renderPostsForPage = () => {
-        postListUl.innerHTML = '';
         const start = (currentPage - 1) * postsPerPage;
         const end = start + postsPerPage;
         const postsToShow = filteredPosts.slice(start, end);
 
         if (postsToShow.length === 0 && currentPage === 1) {
             postListUl.innerHTML = '<li>No posts found.</li>';
-            postContent.innerHTML = '<p>Select a post from the list to read it, or try a different filter.</p>';
         } else {
-            postsToShow.forEach(post => {
-                const li = document.createElement('li');
-                const a = document.createElement('a');
-                a.href = `#${post.file}`;
-                a.innerHTML = `${post.title}<br><small class="post-date-nav">${formatDate(post.date)}</small>`;
-                a.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    loadPost(post.file, post.date);
-                });
-                li.appendChild(a);
-                postListUl.appendChild(li);
-            });
-
-            if (postsToShow.length > 0) {
-                loadPost(postsToShow[0].file, postsToShow[0].date);
-            }
+            displayPosts(postsToShow);
         }
         renderPaginationControls();
     };
 
-    /**
-     * Filters posts by a tag and triggers a re-render.
-     * @param {string|null} activeTag - The tag to filter by.
-     */
     const filterAndRender = (activeTag = null) => {
         filteredPosts = activeTag
             ? allPosts.filter(post => post.tags.includes(activeTag))
@@ -196,59 +219,82 @@ document.addEventListener('DOMContentLoaded', () => {
         renderPostsForPage();
     };
 
-    /**
-     * Renders the tag filter buttons.
-     */
     const renderTagFilters = () => {
+        if (!tagFilterWrapper) return;
         const allTags = [...new Set(allPosts.flatMap(post => post.tags))];
+        // Clear the wrapper, then add the heading and the filter buttons.
+        // The heading is created here (not in the HTML template) so a
+        // reader with JavaScript disabled doesn't see "Filter by Tag"
+        // followed by no controls.
+        tagFilterWrapper.innerHTML = '';
+        const heading = document.createElement('h4');
+        heading.textContent = 'Filter by Tag';
+        tagFilterWrapper.appendChild(heading);
+
         tagFilterContainer.innerHTML = '';
 
-        const createButton = (text, tag) => {
+        const createButton = (text, tag, isActive = false) => {
             const button = document.createElement('button');
+            button.classList.add('tag-button');
             button.textContent = text;
-            button.className = 'tag-button';
+            if (isActive) button.classList.add('active');
+
             button.addEventListener('click', () => {
-                document.querySelectorAll('.tag-button').forEach(btn => btn.classList.remove('active'));
+                document.querySelectorAll('#tag-filter button').forEach(btn => btn.classList.remove('active'));
                 button.classList.add('active');
-                filterAndRender(tag);
+                filterAndRender(tag); // Just filter the list, no routing.
             });
             return button;
         };
 
-        const allButton = createButton('All Posts', null);
-        allButton.classList.add('active');
-        tagFilterContainer.appendChild(allButton);
-
-        allTags.sort().forEach(tag => {
-            tagFilterContainer.appendChild(createButton(tag, tag));
-        });
+        tagFilterContainer.appendChild(createButton('All Posts', null, true));
+        allTags.forEach(tag => tagFilterContainer.appendChild(createButton(tag, tag)));
     };
 
-    /**
-     * Main initialization function.
-     */
+    // --- Main Initialization ---
     const init = async () => {
+        // Run on every page that has a post list element. The empty nav
+        // containers in the HTML are filled in from posts.json.
+
+        if (!postListUl) {
+            return;
+        }
+
         try {
-            const response = await fetch('posts.json');
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
+            // Fetch the JSON using a path-relative URL so this works from any depth.
+            const response = await fetch(`${getPostsBasePath()}posts.json`);
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
             allPosts = await response.json();
+            // Sort newest-first by date, regardless of JSON array order.
             allPosts.sort((a, b) => new Date(b.date) - new Date(a.date));
+            filteredPosts = [...allPosts];
 
-            if (allPosts.length === 0) {
-                postListUl.innerHTML = '<li>No posts found.</li>';
-                return;
-            }
-
+            // Render the post list, tag filters, and pagination from JSON.
             renderTagFilters();
-            filterAndRender(null);
+            displayPosts(filteredPosts);
+            renderPaginationControls();
+
+            // On the root page, render the latest post into the article area,
+            // followed by a compact list of older posts. Per-post pages have
+            // their own article body pre-rendered at build time and the JS
+            // leaves it alone.
+            if (getCurrentSlug() === null && allPosts.length > 0) {
+                const olderPostsLimit = 6;
+                renderLatestPost(allPosts[0], allPosts.slice(1, 1 + olderPostsLimit));
+            }
 
         } catch (error) {
-            console.error('Error initializing blog:', error);
-            postListUl.innerHTML = `<li>Could not load post index. Is posts.json present?</li>`;
+            console.error('Error initializing app:', error);
+            if (postContent) {
+                postContent.innerHTML = '<p>Could not load blog posts. Please try again later.</p>';
+            }
         }
     };
 
-    init();
+    // Run on every page that has the nav. The menu/mobile logic still works
+    // on every page regardless.
+    if (postListUl) {
+        init();
+    }
 });

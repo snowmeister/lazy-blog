@@ -111,23 +111,17 @@ nav#posts-list {
 .tag-button {
     font-family: var(--font-heading);
     font-weight: 400;
+    font-size: 0.7rem;
+    color: var(--color-primary);
+    background-color: var(--color-primary-light);
     border: none;
     border-radius: 4px;
-    cursor: pointer;
-    font-size: 0.75em;
-    transition: all 0.2s ease;
-    display: flex;
-    font-family: var(--font-heading);
-    background-color: var(--color-primary-light);
-    color: var(--color-primary);
     padding: 2px 8px;
-    border-radius: 4px;
-    font-size: 0.7rem;
-    font-weight: 400;
     margin: 0.01em;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-   
+    cursor: pointer;
+    transition: all 0.2s ease;
 }
 
 .tag-button:hover {
@@ -216,7 +210,7 @@ nav#posts-list li a.active {
     font-family: var(--font-body);
     font-weight: 400;
     font-size: 0.8em;
-    color: #888;
+    color: #666;
 }
 
 /* --- Pagination --- */
@@ -255,7 +249,7 @@ nav#posts-list li a.active {
 #pagination-container .page-info {
     font-family: var(--font-heading);
     font-size: 0.6rem;
-    color: #888;
+    color: #666;
 }
 
 /* --- Article Content --- */
@@ -277,7 +271,7 @@ article#post-content p{
     font-size: 0.8rem;
     text-align: right;
     margin-bottom: 5px;
-    color: #888;
+    color: #666;
 }
 
 /* --- Footer --- */
@@ -286,7 +280,7 @@ footer {
     padding-top: 20px;
     font-family: var(--font-heading);
     font-size: 0.8em;
-    color: #888;
+    color: #666;
     text-align: center;
 }
 
@@ -327,7 +321,8 @@ article#post-content hr {
 }
 
 article#post-content h2,
-article#post-content h3 {
+article#post-content h3,
+article#post-content h4 {
     font-family: var(--font-heading);
     color: var(--color-heading);
     margin-top: 1em;
@@ -340,13 +335,18 @@ article#post-content h2 {
 }
 
 article#post-content h3 {
-    font-size: 1.4rem;
+    font-size: 1.5rem;
+}
+article#post-content h4 {
+    font-size: 1.3rem;
+    font-weight: 300;
 }
 
 article#post-content a {
     color: var(--color-primary);
+    font-weight: 600;
     text-decoration: none;
-    border-bottom: 1px solid var(--color-primary-light);
+    border-bottom: 1px solid var(--color-primary);
 }
 
 article#post-content a:hover {
@@ -372,6 +372,96 @@ article#post-content pre code {
     display: block;
     padding: 1em;
     overflow-x: auto;
+}
+  article#post-content ul,
+  article#post-content ol {
+      margin-left: 2rem;
+  }
+
+/* --- Older Posts (root page archive list) --- */
+.older-posts {
+    margin-top: 3em;
+    padding-top: 2em;
+    border-top: 1px solid var(--color-border);
+}
+
+.older-posts h2 {
+    font-size: 1.4rem;
+    margin-bottom: 1em;
+}
+
+.post-card-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5em;
+}
+
+.post-card {
+    padding: 1.5em 0;
+}
+
+.post-card .post-meta {
+    text-align: left;
+    margin-bottom: 0.4em;
+}
+
+.post-card h3 {
+    font-family: var(--font-heading);
+    font-size: 1.4rem;
+    font-weight: 400;
+    margin: 0 0 0.4em 0;
+    line-height: 1.3;
+}
+
+.post-card h3 a {
+    color: var(--color-heading);
+    text-decoration: none;
+    border-bottom: none;
+}
+
+.post-card h3 a:hover {
+    color: var(--color-primary);
+    background: none;
+}
+
+.post-card .post-excerpt {
+    color: var(--color-text);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    margin-bottom: 0.8em;
+}
+
+.post-card .tags-container {
+    padding-bottom: 0.5em;
+}
+
+.read-more {
+    font-family: var(--font-heading);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-decoration: none;
+    border-bottom: 1px solid var(--color-primary);
+    color: var(--color-primary);
+    white-space: nowrap;
+    margin-left: 0.3em;
+}
+
+.read-more:hover {
+    background-color: var(--color-primary-light);
+}
+
+.post-excerpt {
+    color: var(--color-text);
+    font-size: 1.05rem;
+    line-height: 1.7;
+    margin-bottom: 1.5em;
+}
+
+@media (min-width: 1100px) {
+    .post-card-grid {
+        grid-template-columns: 1fr 1fr;
+    }
 }
 
 /* --- Responsive Design --- */
@@ -416,6 +506,7 @@ article#post-content pre code {
         flex-direction: column;
     }
 
+  
 
 
     article#post-content {

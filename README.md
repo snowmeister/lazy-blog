@@ -1,107 +1,101 @@
-# Lazy Blog Template
+# lazy-blog
 
-A simple, accessible, and lightweight file-based blog template built with vanilla JavaScript, HTML, and CSS. No database required.
+A simple, accessible, and lightweight static blog. Write your posts in Markdown, run a single command, deploy the result anywhere a static site can live.
 
-This project provides a "quick and dirty" frontend-only blog that is easy to set up and customize. Blog posts are written in simple Markdown files, and a Node.js script generates the necessary index for the frontend to display them.
+No database. No build framework. No client-side markdown rendering. Just a Node.js script that turns `.md` files into HTML pages.
 
-## Features
+## Quick Start
 
-- **Simple & File-Based**: No database or complex backend setup needed.
-- **Markdown Support**: Write your posts in `.md` files using standard Markdown syntax.
-- **Responsive Design**: A clean layout that works on desktop and mobile devices.
-- **Accessible**: Includes an accessible off-canvas mobile menu with focus management and keyboard navigation.
-- **Tag Filtering**: Automatically generates a list of tags to filter posts.
-- **Pagination**: Simple "Previous" and "Next" controls to navigate through posts.
-- **Easy to Customize**: Change the look and feel by editing CSS variables.
-
----
-
-## Getting Started
-
-Follow these steps to set up your own blog using this template.
-
-### Prerequisites
-
-- You need to have [Node.js](https://nodejs.org/) and `npm` installed to run the post-indexing script.
-
-### 1. Set Up the Project
-
-First, clone this repository to your local machine:
+You need [Node.js](https://nodejs.org/) 20 or later installed.
 
 ```bash
-git clone https://github.com/snowmeister/lazy-blog
+git clone https://github.com/snowmeister/lazy-blog.git
 cd lazy-blog
-```
-
-Next, install the single development dependency (`gray-matter`) required for the build script:
-
-```bash
 npm install
+npm run build
 ```
 
-### 2. Add Your Content
+The finished site is in the `dist/` directory. Open `dist/index.html` in a browser to see it, or upload `dist/` to any static host.
 
-- **Posts**: Add your blog posts as `.md` files inside the `/posts` directory. You can delete the example posts.
-- **Images**: Add any images you want to use in your posts to the `/images` directory.
+## How It Works
 
-Each post **must** begin with a YAML front matter block to define its metadata. The `title` and `tags` fields are required.
+Posts live as `.md` files in the `posts/` directory. The build script reads each file, converts the body to HTML, and writes one HTML page per post into `dist/<slug>/index.html`. The root `dist/index.html` lists the posts newest-first.
 
-**Example (`/posts/my-first-post.md`):**
+A `dist/posts.json` file is also written. The JavaScript that runs in the browser reads this file to populate the navigation, the tag filter, and the pagination.
+
+The generated site works without JavaScript: each post has its own URL and the post body is real HTML in the file, not a runtime fetch.
+
+## Adding a Post
+
+Create a new `.md` file in `posts/`. The filename should end in `.md`. The contents start with a YAML front matter block:
 
 ```markdown
 ---
-title: "My First Post"
+title: "My New Post"
+description: "A short summary used on the blog roll."
 tags:
-  - introduction
+  - opinion
   - general
+date: 2026-07-08
 ---
 
-This is the content of my first post, written in Markdown.
-
-To include an image, use the following syntax:
-
-![An image description](../images/my-cool-image.png)
+The body of the post goes here. Standard Markdown is supported.
 ```
 
-### 3. Build the Post Index
+| Field | Required | Notes |
+|---|---|---|
+| `title` | yes | The post's display title. |
+| `tags` | yes | An array of tag strings. Used for the filter. |
+| `description` | no | A short summary. Used in the blog roll's post card. |
+| `date` | no | ISO date string. If omitted, the file's last-modified time at build is used. Note: if the post is checked into git, the mtime will be the clone time, not the original write time — set an explicit `date` in front matter for stable history. |
+| `slug` | no | Override the URL slug. If omitted, the first five words of the title are used. |
+| `image` | no | Reserved for future use. The default templates do not render this field. If you want a per-post hero image or social-media preview, customise the template and use this field. |
 
-After adding, deleting, or modifying the front matter of any post, you must run the indexer script. This script scans your `/posts` directory and creates the `posts.json` file that the frontend uses.
+Then run `npm run build` again. The new post appears in the output.
 
-```bash
-node scripts/generate-index.js
+## Customising the Site
+
+| Want to change | Edit |
+|---|---|
+| How a post page looks | `scripts/templates/post.html` |
+| How the blog roll looks | `scripts/templates/index.html` |
+| Colours, fonts, layout | `css/style.css` (CSS variables are at the top) |
+| Client-side nav behaviour | `js/main.js` |
+| How slugs are derived | The `SLUG_WORD_COUNT` constant in `scripts/build.js` |
+
+The two template files use simple `{{PLACEHOLDER}}` substitution. The available placeholders are documented in comments at the top of each template.
+
+## Deploying
+
+The `dist/` directory is a complete static site. It can be deployed to any static host — Vercel, Netlify, GitHub Pages, an S3 bucket, a USB stick, anything. There is no server-side requirement and no build step on the host. Upload `dist/` and you're done.
+
+Note: the generated pages use absolute paths for the site title link, CSS, and JavaScript (for example, `<a href="/">`, `/css/style.css`). This means the site must be served from the URL root of its host. Subpath hosting (e.g. `https://example.com/my-blog/`) will not work without adjusting the paths in the templates.
+
+## Markdown Reference
+
+The "How to Use This Template" post in the example content walks through the Markdown features lazy-blog supports. For a general Markdown reference, see `docs/markdown-cheatsheet.md`. Note that lazy-blog only supports a subset of the syntax described there — anything outside the common subset may not render correctly.
+
+## Project Structure
+
+```
+lazy-blog/
+├── posts/                  # source: .md files, the only thing you author
+├── scripts/
+│   ├── build.js            # the build script
+│   └── templates/          # HTML templates for the per-post page and the root
+├── css/                    # styles, copied into dist/ as-is
+├── js/                     # browser scripts, copied into dist/ as-is
+├── images/                 # post images, copied into dist/ as-is
+├── docs/                   # reference documentation
+└── dist/                   # generated output (gitignored)
 ```
 
-### 4. Run Locally
+## Previous Versions
 
-Since this is a static website, you can open `index.html` directly in your browser. However, for best results (to avoid potential CORS issues with `fetch`), it's recommended to use a simple local server.
+Lazy-blog has been completely rewritten. The current version is a static-site generator: posts are Markdown files, `npm run build` produces a complete static site in `dist/`, and the result is deployed as-is.
 
-If you use VS Code, the [Live Server](https://marketplace.visualstudio.com/items?itemName=ritwickdey.LiveServer) extension is a great option.
-
----
-
-## Customization
-
-### Site Title & Header
-
-To change the main title of your blog, edit the following lines in `index.html`:
-
-- The `<title>` tag in the `<head>`.
-- The `<h1>` tag in the `<header>`.
-
-### Styling
-
-To change the colors, fonts, or other core styles, edit the CSS variables at the top of the `/css/style.css` file. This is the easiest way to re-theme the entire site.
-
-```css
-:root {
-    --font-heading: 'Poppins', sans-serif;
-    --font-body: 'Poppins', sans-serif;
-    --color-text: #555;
-    --color-primary: #355e5e;
-    /* ...and so on ... */
-}
-```
+The previous version was a single-page app that fetched Markdown at runtime. That version is preserved on the [`legacy-spa`](../tree/legacy-spa) branch for anyone who wants to continue using it. It will not be maintained further.
 
 ## License
 
-This project is open source and available under the [MIT License](LICENSE).
+MIT. See `LICENSE`.

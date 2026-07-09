@@ -1,0 +1,84 @@
+<!--
+    Root index page template for lazy-blog.
+
+    The page is mostly a shell: the article body, the post list, the tag
+    filter, and the pagination are all populated client-side by js/main.js
+    from dist/posts.json. The <noscript> block provides a static fallback
+    that lists every post for readers without JavaScript.
+
+    Available placeholders (case-sensitive, substituted as exact strings):
+
+      {{NOSCRIPT_POSTS_LIST}}  Pre-rendered <li> elements, one per post, in
+                               newest-first order. Each links to ./<slug>/.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Blog</title>
+
+    <!-- SEO & Social Media Meta Tags -->
+    <meta name="description" content="A blog built with lazy-blog.">
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="./">
+    <meta property="og:title" content="Your Blog">
+    <meta property="og:description" content="A blog built with lazy-blog.">
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="./">
+    <meta property="twitter:title" content="Your Blog">
+    <meta property="twitter:description" content="A blog built with lazy-blog.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Source+Serif+Pro:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1><a href="/" style="text-decoration: none; color: inherit;">Your Blog</a></h1>
+            <button id="menu-toggle" class="menu-toggle-button" aria-label="Open navigation menu" aria-controls="posts-list">&#9776;</button>
+        </header>
+
+        <main>
+            <nav id="posts-list" aria-hidden="true">
+                <button id="menu-close" class="menu-close-button" aria-label="Close navigation menu">&times;</button>
+                <div id="tag-filter-container">
+                    <div id="tag-filter">
+                        <!-- Tag filter buttons will be injected here by JavaScript -->
+                    </div>
+                </div>
+                <ul id="posts-list-ul">
+                    <!-- Post links will be injected here by JavaScript -->
+                </ul>
+                <div id="pagination-container">
+                    <!-- Pagination controls will be injected here -->
+                </div>
+            </nav>
+            <article id="post-content">
+                <!-- Root page: the latest post is rendered here by js/main.js. -->
+            </article>
+            <noscript>
+                <article>
+                    <h1>Your Blog</h1>
+                    <p>This site renders its post list with JavaScript. You can still browse the posts directly:</p>
+                    <ul>
+                        {{NOSCRIPT_POSTS_LIST}}
+                    </ul>
+                </article>
+            </noscript>
+        </main>
+
+        <footer>
+            <p>Powered by lazy-blog.</p>
+        </footer>
+    </div>
+
+    <!-- Our custom logic -->
+    <script src="/js/main.js"></script>
+</body>
+</html>
