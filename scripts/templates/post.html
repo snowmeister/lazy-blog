@@ -9,6 +9,9 @@
       {{DATE}}          The post's date, formatted as a human-readable string.
       {{TAGS}}          A pre-rendered HTML string of <span class="tag"> elements.
       {{BODY_HTML}}     The post body, already converted from Markdown to HTML.
+      {{BASE_PATH}}      Path prefix for asset and link URLs. "./" for the
+                        root page, "../" for per-post pages. Use the
+                        same prefix everywhere within a single template.
 
     The nav block (#posts-list, #tag-filter, etc.) is empty in the HTML and
     filled in by js/main.js from dist/posts.json at runtime.
@@ -36,13 +39,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Source+Serif+Pro:wght@400;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="{{BASE_PATH}}css/style.css">
 </head>
 <body>
 
     <div class="container">
         <header>
-            <h1><a href="/" style="text-decoration: none; color: inherit;">Your Blog</a></h1>
+            <h1><a href="{{BASE_PATH}}" style="text-decoration: none; color: inherit;">Your Blog</a></h1>
             <button id="menu-toggle" class="menu-toggle-button" aria-label="Open navigation menu" aria-controls="posts-list">&#9776;</button>
         </header>
 
@@ -77,6 +80,6 @@
     </div>
 
     <!-- Our custom logic -->
-    <script src="/js/main.js"></script>
+    <script src="{{BASE_PATH}}js/main.js"></script>
 </body>
 </html>

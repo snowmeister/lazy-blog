@@ -69,7 +69,20 @@ The two template files use simple `{{PLACEHOLDER}}` substitution. The available 
 
 The `dist/` directory is a complete static site. It can be deployed to any static host — Vercel, Netlify, GitHub Pages, an S3 bucket, a USB stick, anything. There is no server-side requirement and no build step on the host. Upload `dist/` and you're done.
 
-Note: the generated pages use absolute paths for the site title link, CSS, and JavaScript (for example, `<a href="/">`, `/css/style.css`). This means the site must be served from the URL root of its host. Subpath hosting (e.g. `https://example.com/my-blog/`) will not work without adjusting the paths in the templates.
+The generated pages use a `{{BASE_PATH}}` placeholder for asset and link URLs. The build substitutes `'./'` for the root page and `'../'` for per-post pages, so the site works at the URL root of any host (e.g. `https://example.com/`) and at subpath hosts (e.g. `https://example.com/my-blog/`). If you need to deploy to a different base path, edit the `basePath` arguments in `scripts/build.js` (`buildPosts` for per-post pages, `writeIndex` for the root).
+
+### GitHub Pages (automated)
+
+A GitHub Actions workflow at `.github/workflows/deploy.yml` builds the site and publishes it to GitHub Pages on every push to `main`.
+
+To enable it on your fork:
+
+1. In your repo's **Settings → Pages**, set **Source** to **GitHub Actions**.
+2. Push to `main`. The first deploy creates the `github-pages` environment and publishes the site.
+
+The workflow auto-detects whether the repo is a user page or a project page by comparing the repo name to `<owner>.github.io`. For a project page (e.g. `lazy-blog`), it sets `BASE_PATH=./lazy-blog/` so all asset and link URLs are relative to the project root. For a user page (repo named `<owner>.github.io`), it sets `BASE_PATH=/` so the site deploys at the URL root.
+
+To override the auto-detected path, set a `BASE_PATH` variable in your repo's **Settings → Variables and secrets → Actions → Variables**. The value should end with `/` (e.g. `./my-blog/` or `/`).
 
 ## Markdown Reference
 
@@ -87,6 +100,7 @@ lazy-blog/
 ├── js/                     # browser scripts, copied into dist/ as-is
 ├── images/                 # post images, copied into dist/ as-is
 ├── docs/                   # reference documentation
+├── .github/workflows/      # GitHub Actions deploy workflow
 └── dist/                   # generated output (gitignored)
 ```
 

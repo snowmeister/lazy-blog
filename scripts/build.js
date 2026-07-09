@@ -4,6 +4,14 @@
 // Usage:
 //   node scripts/build.js
 //
+// Environment variables:
+//   BASE_PATH  Path prefix for asset and link URLs. Used for subpath
+//              deployments (e.g. GitHub Pages project pages). When
+//              unset, the build produces output for a URL-root
+//              deployment: './' for the root, '../' for per-post
+//              pages. For a project-page deploy, set to
+//              './<repo-name>/' (e.g. './lazy-blog/').
+//
 // Idempotent: running multiple times produces the same output.
 
 const fs = require('fs');
@@ -18,6 +26,19 @@ const INDEX_TEMPLATE_PATH = path.join(__dirname, 'templates', 'index.html');
 // Number of words from the post title to use when deriving a slug.
 // Override per-post with `slug:` in the markdown front matter.
 const SLUG_WORD_COUNT = 5;
+
+// Resolve the base path for asset and link URLs. The build uses
+// different prefixes for the root page and per-post pages:
+//   - Root page: BASE_PATH or './'
+//   - Per-post pages: '../' + (BASE_PATH with any leading './' or '/' stripped)
+//
+// Examples:
+//   No env var         → root './', per-post '../'  (URL-root deploy)
+//   BASE_PATH='./foo/' → root './foo/', per-post '../foo/'
+//   BASE_PATH='/foo/'  → root '/foo/', per-post '../foo/'
+const BASE_PATH = process.env.BASE_PATH || './';
+const ROOT_BASE_PATH = BASE_PATH;
+const POST_BASE_PATH = '../' + BASE_PATH.replace(/^(\.\/|\/)/, '');
 
 const matter = require('@11ty/gray-matter');
 const { marked } = require('marked');
@@ -72,7 +93,7 @@ const escapeHtml = (s) => String(s)
  * Render a post's front matter and body into a per-post index.html.
  * Reads the template from disk, substitutes placeholders, writes the result.
  */
-const renderPost = (template, post, bodyHtml) => {
+const renderPost = (template, post, bodyHtml, basePath) => {
     const tagsHtml = (post.tags || [])
         .map((t) => `<span class="tag">${escapeHtml(t)}</span>`)
         .join('');
@@ -81,6 +102,7 @@ const renderPost = (template, post, bodyHtml) => {
     // values being interpreted as backreferences (e.g. a title with
     // "$5" or "$&" in it would otherwise corrupt the output).
     return template
+        .replace(/\{\{BASE_PATH\}\}/g, () => basePath)
         .replace(/\{\{TITLE\}\}/g, () => escapeHtml(post.title))
         .replace(/\{\{DESCRIPTION\}\}/g, () => escapeHtml(post.description || ''))
         .replace(/\{\{SLUG\}\}/g, () => escapeHtml(post.slug))
@@ -94,12 +116,14 @@ const renderPost = (template, post, bodyHtml) => {
  * are populated client-side by js/main.js from dist/posts.json; this
  * template just provides the noscript fallback and the page shell.
  */
-const renderIndex = (template, posts) => {
+const renderIndex = (template, posts, basePath) => {
     const noscriptItems = posts
-        .map((p) => `<li><a href="./${escapeHtml(p.slug)}/">${escapeHtml(p.title)}</a></li>`)
+        .map((p) => `<li><a href="${basePath}${escapeHtml(p.slug)}/">${escapeHtml(p.title)}</a></li>`)
         .join('\n');
 
-    return template.replace(/\{\{NOSCRIPT_POSTS_LIST\}\}/g, () => noscriptItems);
+    return template
+        .replace(/\{\{BASE_PATH\}\}/g, () => basePath)
+        .replace(/\{\{NOSCRIPT_POSTS_LIST\}\}/g, () => noscriptItems);
 };
 
 /**
@@ -152,7 +176,7 @@ const buildPosts = (postTemplate) => {
         const post = parsePost(file, fileContent, stats);
 
         const bodyHtml = marked.parse(content);
-        const html = stripHtmlComments(renderPost(postTemplate, post, bodyHtml));
+        const html = stripHtmlComments(renderPost(postTemplate, post, bodyHtml, POST_BASE_PATH));
         const postDir = path.join(DIST_DIR, post.slug);
         fs.mkdirSync(postDir, { recursive: true });
         fs.writeFileSync(path.join(postDir, 'index.html'), html);
@@ -165,7 +189,7 @@ const buildPosts = (postTemplate) => {
 // Render the root blog-roll index.html and write it to dist/index.html.
 const writeIndex = (posts) => {
     const indexTemplate = fs.readFileSync(INDEX_TEMPLATE_PATH, 'utf8');
-    const indexHtml = stripHtmlComments(renderIndex(indexTemplate, posts));
+    const indexHtml = stripHtmlComments(renderIndex(indexTemplate, posts, ROOT_BASE_PATH));
     fs.writeFileSync(path.join(DIST_DIR, 'index.html'), indexHtml);
 };
 
